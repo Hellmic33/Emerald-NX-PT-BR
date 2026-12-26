@@ -1,0 +1,37 @@
+name: Compilar Emerald NX PT-BR
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: devkitpro/devkitarm:latest
+    steps:
+      - name: Instalar ferramentas
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends build-essential g++ libpng-dev python3 python3-pil git zip
+          dkp-pacman -Syu --noconfirm
+          dkp-pacman -S --needed --noconfirm switch-dev switch-mesa switch-libdrm_nouveau
+
+      - name: Baixar o Emerald NX
+        run: git clone --depth 1 https://github.com/eonlynx/emerald-nx
+
+      - name: Preparar em portugues
+        working-directory: emerald-nx
+        run: python3 tools/bootstrap.py --make --port-lang pt_br -j4 --python python3
+
+      - name: Compilar para Switch
+        working-directory: emerald-nx
+        env:
+          PORT_LANG: pt_br
+          PYTHON: python3
+          JOBS: "4"
+        run: bash switch_port/build_switch.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: emerald-nx-ptbr
+          path: emerald-nx/switch_port/dist/emerald-nx.zip
+          retention-days: 3
